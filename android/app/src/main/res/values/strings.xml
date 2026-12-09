@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Jumping Cow</string>
+    <string name="title_activity_main">Jumping Cow</string>
+    <string name="package_name">com.jumpingcow.game</string>
+    <string name="custom_url_scheme">com.jumpingcow.game</string>
+</resources>

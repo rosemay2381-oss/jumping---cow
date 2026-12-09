@@ -1,0 +1,9 @@
+JUMPING COW
+Copyright (c) 2026 Rose May A. Arellano. All rights reserved.
+Developed and owned by Rose May A. Arellano.
+
+No part of this game's code, artwork, music or sound may be copied, modified,
+distributed or sold without the owner's written permission.
+
+Third-party components keep their own licenses: Capacitor (MIT) and the
+Lilita One and Nunito fonts (SIL Open Font License, see the licenses folder).

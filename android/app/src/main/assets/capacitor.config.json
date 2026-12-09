@@ -1,0 +1,8 @@
+{
+	"appId": "com.jumpingcow.game",
+	"appName": "Jumping Cow",
+	"webDir": "www",
+	"android": {
+		"backgroundColor": "#5cc4f2"
+	}
+}

@@ -1,0 +1,25 @@
+{
+  "name": "jumping-cow",
+  "version": "2.1.0",
+  "description": "Jumping Cow Android app",
+  "author": "Rose May A. Arellano",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node tools/build.js",
+    "sync": "node tools/build.js && cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/preferences": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

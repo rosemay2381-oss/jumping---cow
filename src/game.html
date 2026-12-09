@@ -1,0 +1,894 @@
+<title>Jumping Cow</title>
+<meta name="claude:search" content="Jumping Cow is a playable 2D cartoon endless runner inspired by the Filipino game Luksong Baka. Tap, click or press Space to jump over crouching cows. It has Easy, Normal and Hard levels, sound, pause and saved high scores.">
+<meta name="author" content="Rose May A. Arellano">
+<!-- JUMPING COW. Copyright (c) 2026 Rose May A. Arellano. All rights reserved. Developed and owned by Rose May A. Arellano. -->
+<style>
+/*FONTS*/
+/* Layout: full-screen canvas world, HUD on top, one centered signboard card per menu screen. Single bright daytime look. */
+:root{--ink:#3b2416;--paper:#fff8e6;--sun:#ffc928;--grass:#3f9e3a;--berry:#e8453c;--sky:#5cc4f2;
+  --display:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;--body:"Nunito",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--sky);color:var(--ink);font:600 16px/1.45 var(--body);user-select:none;-webkit-user-select:none}
+#stage{position:relative;width:100%;height:100%;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:400 20px var(--display);letter-spacing:.02em;color:var(--ink);background:var(--paper);border:3px solid var(--ink);
+  border-radius:16px;padding:10px 16px;box-shadow:0 5px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{filter:brightness(1.06)}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+button.primary{background:var(--sun);font-size:28px;padding:13px 20px}
+button.go{background:#8fe064}
+button[aria-pressed="true"]{background:var(--sun)}
+
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+  padding:10px max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));pointer-events:none}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:3px 12px;min-width:76px;text-align:center}
+.chip small{display:block;font:800 11px var(--body);letter-spacing:.1em;text-transform:uppercase}
+.chip b{font:400 24px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.chip.bump{animation:bump .35s ease-out}
+@keyframes bump{40%{transform:scale(1.22);background:var(--sun)}}
+.tools{display:flex;gap:8px;pointer-events:auto}
+.icon{width:50px;height:50px;padding:0;display:grid;place-items:center;border-radius:14px}
+.icon svg{width:24px;height:24px;fill:var(--ink)}
+
+.screen{position:absolute;inset:0;display:flex;overflow:auto;padding-block:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.screen.dim{background:rgba(30,30,50,.45)}
+.card{margin:auto;width:min(420px,100%);background:var(--paper);border:4px solid var(--ink);border-radius:26px;
+  box-shadow:0 10px 0 rgba(59,36,22,.35);padding:20px;display:flex;flex-direction:column;gap:12px;text-align:center;animation:pop .3s cubic-bezier(.3,1.5,.6,1)}
+@keyframes pop{from{transform:scale(.8);opacity:.3}}
+#over .card{animation:drop .6s cubic-bezier(.3,1.35,.5,1)}
+@keyframes drop{from{transform:translateY(-70vh) rotate(-6deg)}}
+h1,h2{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h2{font-size:32px;line-height:1.1}
+p{margin:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row.three{grid-template-columns:repeat(3,1fr)}
+.row button{font-size:17px;padding:9px 6px}
+
+#menu .card{background:none;border:0;box-shadow:none;padding:0;gap:14px}
+.logo{font-size:clamp(46px,13vw,76px);line-height:.88;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 rgba(59,36,22,.4))}
+.logo span{display:block}
+.logo span+span{color:var(--sun);font-size:1.42em;animation:hop 1.6s ease-in-out infinite}
+@keyframes hop{0%,55%,100%{transform:none}25%{transform:translateY(-10px) rotate(-3deg)}}
+.tag{align-self:center;background:var(--berry);color:#fff;border:3px solid var(--ink);border-radius:99px;padding:3px 18px;font:400 19px var(--display);transform:rotate(-2deg)}
+
+ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;text-align:left}
+li{background:#fff;border-radius:12px;padding:8px 12px}
+kbd{font:800 13px var(--body);border:2px solid var(--ink);border-bottom-width:4px;border-radius:7px;padding:0 7px;background:var(--paper);white-space:nowrap}
+.scores li{display:flex;justify-content:space-between;font:400 22px var(--display);font-variant-numeric:tabular-nums}
+.big{font:400 68px/1 var(--display);font-variant-numeric:tabular-nums}
+.newbest{background:var(--sun);border:3px solid var(--ink);border-radius:99px;padding:2px 14px;font:400 20px var(--display);animation:bump .6s ease-in-out 4}
+#countHint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--paper);
+  border:3px solid var(--ink);border-radius:99px;padding:6px 18px;font:400 18px var(--display);white-space:nowrap;pointer-events:none}
+
+.owner{background:#fff;border-radius:12px;padding:8px 12px;font-size:14px}
+.fine{font-size:12px}
+@media (max-height:620px) and (min-width:600px){
+  #menu .row button,#menu .card>button:not(.primary){padding:6px;font-size:16px}
+  .tag{font-size:15px}
+  .owner{font-size:12px}
+  #menu .card{width:min(400px,100%);gap:8px}
+  .logo{font-size:clamp(34px,10vh,56px)}
+  .logo span{display:inline-block;margin:0 6px}
+  .logo span+span{font-size:1.2em}
+  #menu .primary{font-size:24px;padding:8px}
+  .card{gap:8px;padding:14px}
+  #how .card,#about .card{width:min(600px,100%)}
+  #how ul{display:grid;grid-template-columns:1fr 1fr;font-size:14px}
+  .big{font-size:48px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<main id="stage">
+  <canvas id="game" aria-label="Jumping Cow game field. Press Space or tap to jump."></canvas>
+
+  <div id="hud" hidden>
+    <div class="stats">
+      <div class="chip" id="scoreChip"><small>Score</small><b id="score">0</b></div>
+      <div class="chip"><small>Best</small><b id="best">0</b></div>
+      <div class="chip"><small>Level</small><b id="level">1</b></div>
+    </div>
+    <div class="tools">
+      <button class="icon" id="soundBtn" data-act="sound" aria-label="Sound"></button>
+      <button class="icon" id="pauseBtn" data-act="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+    </div>
+  </div>
+  <div id="countHint" hidden>Tap or press Space to jump</div>
+
+  <section class="screen" id="menu">
+    <div class="card">
+      <h1 class="logo"><span>JUMPING</span> <span>COW</span></h1>
+      <p class="tag">Jump High, Score More!</p>
+      <button class="primary" data-act="play">Play Game</button>
+      <div class="row">
+        <button data-act="how">How to Play</button>
+        <button data-act="settings">Difficulty: <span class="diffName">Normal</span></button>
+        <button data-act="sound" class="soundText">Sound: On</button>
+        <button data-act="scores">High Score</button>
+      </div>
+      <button data-act="about">About the Game</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="how" hidden>
+    <div class="card">
+      <h2>How to Play</h2>
+      <ul>
+        <li>Your runner dashes forward on their own. Your one job is to jump.</li>
+        <li>Jump just before you reach the crouching cow and sail over it.</li>
+        <li>Each cow you clear is worth <b>10 points</b>. Every 50 points the pace picks up.</li>
+        <li>Touch a cow and the game ends.</li>
+        <li><b>Computer:</b> <kbd>Space</kbd> <kbd>↑</kbd> or mouse click to jump. <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</li>
+        <li><b>Phone or tablet:</b> tap anywhere on the field to jump.</li>
+      </ul>
+      <button class="go" data-act="play">Play Game</button>
+      <button data-act="menu">Back</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="settings" hidden>
+    <div class="card">
+      <h2>Settings</h2>
+      <p>Difficulty</p>
+      <div class="row three">
+        <button data-diff="easy">Easy</button><button data-diff="normal">Normal</button><button data-diff="hard">Hard</button>
+      </div>
+      <p id="diffText" aria-live="polite"></p>
+      <button data-act="sound" class="soundText">Sound: On</button>
+      <button class="go" data-act="menu">Done</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="scores" hidden>
+    <div class="card">
+      <h2>High Scores</h2>
+      <ul class="scores">
+        <li><span>Easy</span><span id="hs-easy">0</span></li>
+        <li><span>Normal</span><span id="hs-normal">0</span></li>
+        <li><span>Hard</span><span id="hs-hard">0</span></li>
+      </ul>
+      <p>Saved in this browser on this device.</p>
+      <button id="resetBtn" data-act="reset">Reset scores</button>
+      <button class="go" data-act="menu">Back</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="about" hidden>
+    <div class="card">
+      <h2>About the Game</h2>
+      <p><b>Jumping Cow</b> is inspired by <b>Luksong Baka</b> ("jump over the cow"), a traditional Filipino children's game. One player crouches as the <i>baka</i> while the others take turns leaping over. As the game goes on, the baka rises higher.</p>
+      <p>Here the baka is a real (and very patient) cartoon cow. Art, music and sound effects are all generated by the game itself.</p>
+      <p class="owner"><b>Developer and owner: Rose May A. Arellano</b><br>© 2026 Rose May A. Arellano. All rights reserved. No part of this game may be copied, modified or distributed without the owner's written permission.</p>
+      <p class="fine">Version 2.1 · Fonts: Lilita One and Nunito, SIL Open Font License</p>
+      <button class="go" data-act="menu">Back</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="pause" hidden>
+    <div class="card">
+      <h2>Paused</h2>
+      <button class="primary" data-act="resume">Resume</button>
+      <button data-act="restart">Restart</button>
+      <button data-act="menu">Main Menu</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="over" hidden>
+    <div class="card" role="status">
+      <h2>Game Over</h2>
+      <p>Final score</p>
+      <p class="big" id="finalScore">0</p>
+      <p class="newbest" id="newBest" hidden>New best score!</p>
+      <p>Best (<span class="diffName">Normal</span>): <b id="finalBest">0</b></p>
+      <button class="primary" id="againBtn" data-act="restart">Play Again</button>
+      <button data-act="menu">Main Menu</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const canvas = $("#game"), ctx = canvas.getContext("2d");
+const TAU = Math.PI * 2, INK = "#3b2416";
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- saved data ---------- */
+const KEY = "jumpingCow.v1";
+const nativeStore = () => window.Capacitor?.Plugins?.Preferences;   // only inside the Android app
+let saved = false;
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } },
+  set(){
+    saved = true;
+    const value = JSON.stringify(save);
+    try { localStorage.setItem(KEY, value); } catch {}
+    nativeStore()?.set({ key:KEY, value })?.catch(() => {});
+  }
+};
+const num = v => Number.isFinite(v) && v > 0 ? v : 0;
+const clean = raw => ({
+  best:{ easy:num(raw?.best?.easy), normal:num(raw?.best?.normal), hard:num(raw?.best?.hard) },
+  diff:["easy","normal","hard"].includes(raw?.diff) ? raw.diff : "normal",
+  sound:raw?.sound !== false
+});
+const local = store.get();
+const save = clean(local);
+/* if the web view's storage was cleared, bring the scores back from native storage */
+if (!local) nativeStore()?.get({ key:KEY })?.then(({ value }) => {
+  if (!value || saved) return;
+  Object.assign(save, clean(JSON.parse(value))); store.set(); refreshUI();
+}).catch(() => {});
+
+/* speed in world units/s, gravity and jump velocity, seconds between cows */
+const DIFF = {
+  easy:  { name:"Easy",   speed:260, g:1700, v:790, gap:[1.9,2.9], text:"Slow cows and long gaps. Great for beginners." },
+  normal:{ name:"Normal", speed:330, g:2200, v:840, gap:[1.45,2.4], text:"A steady pace with regular gaps." },
+  hard:  { name:"Hard",   speed:430, g:2500, v:860, gap:[1.1,1.85], text:"Fast cows and very little time to react." }
+};
+
+/* ---------- audio: everything synthesized, no files ---------- */
+const audio = (() => {
+  let ac, master, musicGain, timer = null, step = 0, nextT = 0;
+  function init(){
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = save.sound ? .8 : 0; master.connect(ac.destination);
+      musicGain = ac.createGain(); musicGain.gain.value = .35; musicGain.connect(master);
+    }
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    return true;
+  }
+  function tone(f, dur, {type="square", vol=.18, to=null, at=0, out=master} = {}){
+    if (!ac) return;
+    const t = at || ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .02);
+  }
+  const fx = {
+    click(){ tone(660, .07, {type:"triangle", vol:.25, to:880}); },
+    jump(){ tone(260, .22, {to:720, vol:.12}); },
+    land(){ tone(150, .09, {type:"sine", vol:.25, to:70}); },
+    score(){ const t = ac.currentTime; tone(988, .1, {type:"triangle", vol:.25, at:t}); tone(1319, .22, {type:"triangle", vol:.25, at:t+.09}); },
+    level(){ const t = ac.currentTime; [523,659,784,1047].forEach((f,i) => tone(f, .13, {vol:.1, at:t+i*.08})); },
+    hit(){
+      const t = ac.currentTime, len = ac.sampleRate * .25 | 0, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * (1 - i/len) ** 2;
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = .5; s.connect(g); g.connect(master); s.start(t);
+      tone(180, .3, {type:"sine", vol:.5, to:45, at:t});
+      /* moo */
+      tone(150, .75, {type:"sawtooth", vol:.16, to:105, at:t+.15}); tone(300, .75, {type:"triangle", vol:.12, to:205, at:t+.15});
+    },
+    over(){ const t = ac.currentTime; [392,330,262,196].forEach((f,i) => tone(f, i === 3 ? .6 : .2, {type:"triangle", vol:.25, at:t+i*.2})); }
+  };
+  /* original 32-step tune */
+  const N = {C:261.6,D:293.7,E:329.6,G:392,A:440,c:523.3,d:587.3,e:659.3};
+  const MELODY = "E.GAc.AG E.DCD... E.GAc.de d.cAG...".replace(/ /g,"");
+  const BASS = [130.8,110,87.3,98];
+  function schedule(){
+    while (nextT < ac.currentTime + .25) {
+      const n = N[MELODY[step % 32]];
+      if (n) tone(n, .18, {type:"triangle", vol:.3, at:nextT, out:musicGain});
+      if (step % 2 === 0) tone(BASS[(step >> 3) % 4] * (step % 4 ? 1.5 : 1), .14, {type:"square", vol:.1, at:nextT, out:musicGain});
+      nextT += .17; step++;
+    }
+  }
+  return {
+    init,
+    play(name){ if (save.sound && init()) fx[name](); },
+    music(on){
+      if (on && save.sound && init()) { if (!timer) { nextT = ac.currentTime + .08; timer = setInterval(schedule, 60); } }
+      else { clearInterval(timer); timer = null; }
+    },
+    mute(m){ if (ac) master.gain.setTargetAtTime(m ? 0 : .8, ac.currentTime, .02); },
+    sleep(){ if (ac && ac.state === "running") ac.suspend().catch(() => {}); },
+    get playing(){ return !!timer; }
+  };
+})();
+
+/* ---------- view ---------- */
+let state = "menu";            // menu | playing | paused | dying | over
+let wasTall = null;
+let W = 800, H = 480, scale = 1, dpr = 1, ground = 360, PX = 130;
+function resize(){
+  const cw = canvas.clientWidth || 800, ch = canvas.clientHeight || 480;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  scale = Math.min(cw / 560, ch / 440);
+  W = cw / scale; H = ch / scale;
+  layout();
+  const tall = ch > cw;
+  if (wasTall !== null && tall !== wasTall && state === "playing") pause();
+  wasTall = tall;
+}
+/* on the menu, keep the runner and cow clear of the buttons: low on tall screens, at the sides on wide ones */
+function layout(){
+  const menu = state === "menu", tall = H > W;
+  ground = H - (menu ? Math.max(50, H * (tall ? .07 : .14)) : Math.max(90, H * .25));
+  PX = menu ? clamp(W * .12, 55, 190) : clamp(W * .17, 85, 190);
+}
+new ResizeObserver(resize).observe(canvas);
+
+/* ---------- state ---------- */
+let diff = DIFF[save.diff];
+let g;                          // current run
+let scroll = 0, clock = 0;
+function newRun(){
+  diff = DIFF[save.diff];
+  g = { score:0, level:1, speed:diff.speed, y:0, vy:0, air:false, buffer:0, squash:0, run:0,
+        cows:[], toNext:diff.speed * .55, particles:[], texts:[], shake:0, dieT:0, rot:0, dx:0, ab:0, land:0, spawned:0, time:0, banner:0 };
+}
+newRun();
+
+/* ---------- screens ---------- */
+const SCREENS = ["menu","how","settings","scores","about","pause","over"];
+let shown = "menu";
+function show(id){
+  shown = id; layout();
+  SCREENS.forEach(s => $("#"+s).hidden = s !== id);
+  const inGame = ["playing","paused","dying","over"].includes(state);
+  $("#hud").hidden = !inGame;
+  $("#pauseBtn").hidden = state !== "playing";
+  if (state !== "playing") $("#countHint").hidden = true;
+  if (id && id !== "over") $("#"+id+" button")?.focus({preventScroll:true});
+}
+const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9H3z"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5a9 9 0 0 1 0 14" fill="none" stroke="#3b2416" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9H3z"/><path d="M16 9l6 6M22 9l-6 6" stroke="#3b2416" stroke-width="2.4" stroke-linecap="round"/></svg>';
+function refreshUI(){
+  $$(".soundText").forEach(b => b.textContent = "Sound: " + (save.sound ? "On" : "Off"));
+  $("#soundBtn").innerHTML = save.sound ? ICON_ON : ICON_OFF;
+  $("#soundBtn").setAttribute("aria-label", save.sound ? "Turn sound off" : "Turn sound on");
+  $$(".diffName").forEach(e => e.textContent = DIFF[save.diff].name);
+  $$("[data-diff]").forEach(b => b.setAttribute("aria-pressed", b.dataset.diff === save.diff));
+  $("#diffText").textContent = DIFF[save.diff].text;
+  for (const k in DIFF) $("#hs-"+k).textContent = save.best[k];
+}
+function hud(){
+  $("#score").textContent = g.score;
+  $("#best").textContent = save.best[save.diff];
+  $("#level").textContent = g.level;
+}
+
+function start(){
+  newRun(); state = "playing"; show(null); hud();
+  $("#countHint").hidden = false;
+  document.activeElement?.blur();
+  audio.music(false); audio.music(true);
+  last = performance.now(); acc = 0;
+}
+function pause(){
+  if (state !== "playing") return;
+  state = "paused"; audio.music(false); show("pause");
+}
+function resume(){
+  if (state !== "paused") return;
+  state = "playing"; show(null); document.activeElement?.blur(); audio.music(true);
+  last = performance.now(); acc = 0;
+}
+function toMenu(){
+  state = "menu"; newRun(); audio.music(false); show("menu"); refreshUI();
+}
+
+let resetArmed = false;
+function act(name){
+  if (name === "sound") {
+    save.sound = !save.sound; store.set(); audio.init(); audio.mute(!save.sound);
+    audio.music(save.sound && state === "playing");
+    audio.play("click"); refreshUI(); return;
+  }
+  audio.play("click");
+  if (name !== "reset") { resetArmed = false; $("#resetBtn").textContent = "Reset scores"; }
+  if (name === "play" || name === "restart") start();
+  else if (name === "pause") pause();
+  else if (name === "resume") resume();
+  else if (name === "menu") toMenu();
+  else if (name === "reset") {
+    if (!resetArmed) { resetArmed = true; $("#resetBtn").textContent = "Tap again to erase"; }
+    else { resetArmed = false; save.best = {easy:0, normal:0, hard:0}; store.set(); refreshUI(); $("#resetBtn").textContent = "Scores erased"; }
+  }
+  else { refreshUI(); show(name); }
+}
+let overAt = 0;
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (state === "over" && performance.now() - overAt < 350) return;
+  if (b.dataset.diff) { save.diff = b.dataset.diff; store.set(); audio.play("click"); refreshUI(); }
+  else if (b.dataset.act) act(b.dataset.act);
+  if (state === "playing") b.blur();
+});
+
+/* ---------- input ---------- */
+function jump(){
+  if (state !== "playing") return;
+  if (g.air) { g.buffer = .12; return; }
+  g.air = true; g.vy = diff.v; g.buffer = 0; g.squash = -.18; g.land = 0;
+  $("#countHint").hidden = true;
+  dust(PX - 6, 7);
+  audio.play("jump");
+}
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault(); jump();
+});
+addEventListener("keydown", e => {
+  const jumpKey = e.code === "Space" || e.code === "ArrowUp";
+  if (state === "playing") {
+    if (jumpKey) { e.preventDefault(); if (!e.repeat) jump(); }
+    else if (e.code === "KeyP" || e.code === "Escape") pause();
+  } else if (state === "paused" && (e.code === "KeyP" || e.code === "Escape")) resume();
+  else if (state === "dying" && jumpKey) e.preventDefault();
+  else if (e.code === "Escape" && state === "menu" && shown !== "menu") show("menu");
+  else if (jumpKey && e.repeat) e.preventDefault();
+});
+addEventListener("keyup", e => { if (state === "playing" && e.code === "Space") e.preventDefault(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(); audio.sleep(); } });
+/* Android hardware back button (only present inside the Capacitor app) */
+function back(){
+  if (state === "playing") pause();
+  else if (state === "paused") resume();
+  else if (state === "over") toMenu();
+  else if (state === "menu" && shown !== "menu") show("menu");
+  else if (state === "menu") window.Capacitor?.Plugins?.App?.exitApp();
+}
+window.Capacitor?.Plugins?.App?.addListener("backButton", back);
+addEventListener("blur", pause);
+
+/* ---------- simulation ---------- */
+function dust(x, n){
+  for (let i = 0; i < n; i++) g.particles.push({x:x + rand(-10,10), y:ground - 3, vx:rand(-120,30), vy:rand(-70,-10), life:rand(.25,.5), max:.5, r:rand(3,6), c:"#e9d3a0", gr:120});
+}
+function burst(x, y, n){
+  const C = ["#ffc928","#fff","#e8453c","#5cc4f2","#8fe064"];
+  for (let i = 0; i < n; i++) { const a = rand(0,TAU), s = rand(80,260); g.particles.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s - 80, life:rand(.4,.8), max:.8, r:rand(3,6), c:C[i % C.length], gr:420, star:true}); }
+}
+function spawn(){
+  const big = g.score >= 50 ? rand(.9, 1.12) : 1;
+  g.cows.push({ rel:Math.max(W - PX, 460) + 70, s:big, passed:false, phase:rand(0,TAU), hit:false, cr:0 });
+  g.spawned++;
+  const squeeze = Math.min((g.level - 1) * .07, .55);
+  const [lo, hi] = diff.gap;
+  g.toNext = g.speed * rand(lo, hi - (hi - lo) * squeeze);
+}
+/* hitboxes: [left, right, height] relative to the cow's centre; slightly smaller than the art */
+const COW_BOXES = [[-30, 40, 54], [-50, -30, 42]];
+function collides(c){
+  const l = -11, r = 11, feet = g.y + (g.air ? 8 : 0);
+  return COW_BOXES.some(([a, b, h]) => r > c.rel + a*c.s && l < c.rel + b*c.s && feet < h*c.s);
+}
+function crash(c){
+  state = "dying"; c.hit = true; g.dieT = 0; g.shake = .45; g.vy = 420; g.air = true;
+  audio.music(false); audio.play("hit");
+  burst(PX + 18, ground - g.y - 30, 18);
+  g.texts.push({x:PX + c.rel, y:ground - 105, t:"MOOO!", life:1.4, c:"#fff", size:34});
+  show(null);
+}
+function gameOver(){
+  state = "over"; overAt = performance.now();
+  const record = g.score > save.best[save.diff];
+  if (record) { save.best[save.diff] = g.score; store.set(); }
+  $("#finalScore").textContent = g.score;
+  $("#finalBest").textContent = save.best[save.diff];
+  $("#newBest").hidden = !record;
+  refreshUI(); hud(); show("over"); audio.play("over");
+  setTimeout(() => { if (state === "over") $("#againBtn").focus({preventScroll:true}); }, 600);
+}
+function addScore(c){
+  g.score += 10;
+  if (g.score > save.best[save.diff]) { save.best[save.diff] = g.score; store.set(); }
+  g.texts.push({x:PX + 20, y:ground - 130, t:"+10", life:.9, c:"#ffc928", size:36});
+  burst(PX, ground - g.y - 20, 9);
+  audio.play("score");
+  const level = 1 + Math.floor(g.score / 50);
+  if (level > g.level) { g.level = level; g.banner = 1.4; audio.play("level"); }
+  const chip = $("#scoreChip"); chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump");
+  hud();
+}
+function update(dt){
+  if (state === "paused" || state === "over") return;
+  clock += dt;
+  if (state === "menu") { scroll += 60 * dt; g.run += dt * 4; return; }
+  g.shake = Math.max(0, g.shake - dt);
+  g.banner = Math.max(0, g.banner - dt);
+  g.squash *= Math.pow(.0004, dt);
+  g.land = Math.max(0, g.land - dt);
+  g.ab += ((g.air ? 1 : 0) - g.ab) * Math.min(1, dt * 18);
+  for (const p of g.particles) { p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += p.gr*dt; }
+  g.particles = g.particles.filter(p => p.life > 0);
+  for (const t of g.texts) { t.life -= dt; t.y -= 45*dt; }
+  g.texts = g.texts.filter(t => t.life > 0);
+
+  if (state === "dying") {
+    g.dieT += dt;
+    g.vy -= 1700 * dt; g.y = Math.max(0, g.y + g.vy*dt);
+    if (g.y > 0) { g.rot -= 9*dt; g.dx -= 110*dt; } else g.rot += (-Math.PI/2 - g.rot) * Math.min(1, dt*14);
+    if (g.dieT > 1.25) gameOver();
+    return;
+  }
+
+  g.time += dt;
+  const target = diff.speed * Math.min(1 + (g.level - 1) * .07, 1.5);
+  g.speed += (target - g.speed) * Math.min(1, dt * 1.5);
+  const move = g.speed * dt;
+  scroll += move; g.run += dt * (g.speed / 22);
+  g.buffer = Math.max(0, g.buffer - dt);
+
+  if (g.air) {
+    g.y += g.vy*dt - diff.g*dt*dt/2; g.vy -= diff.g * dt;
+    if (g.y <= 0) {
+      g.y = 0; g.vy = 0; g.air = false; g.squash = .2; g.land = LAND; dust(PX, 9); audio.play("land");
+      if (g.buffer > 0) jump();
+    }
+  } else if (Math.random() < dt * 9) dust(PX - 14, 1);
+
+  g.toNext -= move;
+  if (g.toNext <= 0) spawn();
+  for (const c of g.cows) {
+    c.rel -= move;
+    const brace = !c.passed && c.rel < 250 ? 1 : 0;       // the cow ducks as the runner gets close
+    c.cr += (brace - c.cr) * Math.min(1, dt * 9);
+    if (!c.hit && collides(c)) { crash(c); return; }
+    if (!c.passed && c.rel + 40*c.s < -11) { c.passed = true; addScore(c); }
+  }
+  g.cows = g.cows.filter(c => c.rel > -PX - 100);
+}
+
+/* ---------- drawing ---------- */
+function shape(fill, path, line = 3){
+  ctx.beginPath(); path(); ctx.fillStyle = fill; ctx.fill();
+  if (line) { ctx.lineWidth = line; ctx.strokeStyle = INK; ctx.stroke(); }
+}
+const circle = (x, y, r, fill, line = 0) => shape(fill, () => ctx.arc(x, y, r, 0, TAU), line);
+const oval = (x, y, rx, ry, fill, line = 3, rot = 0) => shape(fill, () => ctx.ellipse(x, y, rx, ry, rot, 0, TAU), line);
+function limb(points, color, width){
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const [c, w] of [[INK, width + 5], [color, width]]) {
+    ctx.beginPath(); ctx.moveTo(...points[0]); points.slice(1).forEach(p => ctx.lineTo(...p));
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
+  }
+}
+/* repeat a scenery item across the view with parallax */
+function tile(factor, spacing, fn){
+  const off = scroll * factor, first = Math.floor(off / spacing) - 1;
+  for (let i = first; i * spacing - off < W + spacing; i++) fn(i * spacing - off, ((i % 97) + 97) % 97);
+}
+function cloud(x, y, s){
+  ctx.fillStyle = "#fff"; ctx.beginPath();
+  for (const [dx, dy, r] of [[0,0,22],[26,-12,28],[56,-2,22],[28,6,24]]) { ctx.moveTo(x+dx*s+r*s, y+dy*s); ctx.arc(x+dx*s, y+dy*s, r*s, 0, TAU); }
+  ctx.fill();
+}
+function hills(factor, base, amp, color){
+  ctx.beginPath(); ctx.moveTo(0, ground);
+  for (let x = 0; x <= W + 12; x += 12) { const u = x + scroll*factor; ctx.lineTo(x, ground - base - Math.sin(u/130)*amp - Math.sin(u/57)*amp*.35); }
+  ctx.lineTo(W + 12, ground); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function palm(x, y, s, sway){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.lineCap = "round"; ctx.strokeStyle = "#8a5a32"; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(-4,-55, 10,-100); ctx.stroke();
+  ctx.translate(10,-100); ctx.rotate(sway);
+  for (const a of [-2.9,-2.25,-1.55,-.85,-.2]) { ctx.save(); ctx.rotate(a); oval(30, 0, 34, 9, "#2f8f46", 2); ctx.restore(); }
+  circle(-5,6,7,"#7a4a22",2); circle(7,7,7,"#8a5a2c",2);
+  ctx.restore();
+}
+function bushTree(x, y, s){
+  ctx.fillStyle = "#8a5a32"; ctx.fillRect(x-5*s, y-40*s, 10*s, 42*s);
+  for (const [dx,dy,r] of [[-18,-45,20],[18,-45,20],[0,-62,26]]) circle(x+dx*s, y+dy*s, r*s, "#4aa84a", 2);
+  circle(x-8*s, y-60*s, 4*s, "#ffb020"); circle(x+14*s, y-48*s, 4*s, "#ffb020");
+}
+function hut(x, y){
+  ctx.fillStyle = "#6b4226"; for (const dx of [4,28,56]) ctx.fillRect(x+dx, y-16, 5, 18);
+  shape("#d9a55b", () => ctx.rect(x, y-52, 66, 38), 2);
+  shape("#7a4a22", () => ctx.rect(x+12, y-42, 15, 28), 2);
+  shape("#ffe9a8", () => ctx.rect(x+38, y-43, 18, 15), 2);
+  shape("#b7873a", () => { ctx.moveTo(x-12,y-49); ctx.lineTo(x+33,y-86); ctx.lineTo(x+78,y-49); ctx.closePath(); }, 2);
+}
+function background(){
+  const sky = ctx.createLinearGradient(0, 0, 0, ground);
+  sky.addColorStop(0, "#45b2ee"); sky.addColorStop(1, "#d4f3ff");
+  ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, H + 40);
+  const sunX = W * .82, sunY = Math.max(95, ground - 270);
+  circle(sunX, sunY, 46 + Math.sin(clock*2)*2, "rgba(255,233,120,.45)"); circle(sunX, sunY, 32, "#ffd93d");
+  const top = Math.max(60, ground - 300);
+  for (let i = 0; i < 3; i++) {
+    const span = W + 200, x = ((i * span/3 - clock*(9+i*4) - scroll*.04) % span + span) % span - 110;
+    cloud(x, top + i*47, .75 + i*.18);
+  }
+  /* a perfect volcano cone on the horizon */
+  const mx = W*.62 - (scroll*.01 % 40);
+  ctx.fillStyle = "#8fb8d8"; ctx.beginPath(); ctx.moveTo(mx-210, ground); ctx.quadraticCurveTo(mx-60, ground-100, mx-14, ground-190);
+  ctx.lineTo(mx+14, ground-190); ctx.quadraticCurveTo(mx+60, ground-100, mx+210, ground); ctx.fill();
+  hills(.12, 62, 20, "#9ad67a");
+  tile(.22, 520, x => hut(x + 250, ground - 38));
+  hills(.25, 30, 13, "#73c35a");
+  tile(.4, 230, (x, i) => i % 2 ? palm(x, ground - 8, .9 + (i%3)*.1, Math.sin(clock*1.6 + i)*.05) : bushTree(x, ground - 6, .8 + (i%3)*.12));
+  /* fence */
+  ctx.fillStyle = "#c98d4b"; ctx.fillRect(0, ground-24, W, 5); ctx.fillRect(0, ground-12, W, 5);
+  tile(.7, 44, x => shape("#e0a862", () => ctx.rect(x, ground-31, 8, 31), 1.5));
+  /* ground */
+  ctx.fillStyle = "#5fb83f"; ctx.fillRect(-20, ground, W+40, 24);
+  ctx.fillStyle = "#c98b52"; ctx.fillRect(-20, ground+24, W+40, H-ground);
+  ctx.fillStyle = "#3f9e3a"; ctx.fillRect(-20, ground-2, W+40, 5);
+  tile(1, 26, (x, i) => { ctx.fillStyle = "#3f9e3a"; ctx.beginPath(); ctx.moveTo(x, ground+2); ctx.lineTo(x+4, ground-9-(i%4)); ctx.lineTo(x+7, ground); ctx.lineTo(x+12, ground-6); ctx.lineTo(x+14, ground+2); ctx.fill(); });
+  tile(1, 97, (x, i) => { const c = ["#fff","#ff6f91","#ffd93d"][i%3]; for (let k = 0; k < 5; k++) circle(x+Math.cos(k*TAU/5)*4, ground+13+Math.sin(k*TAU/5)*4, 3, c); circle(x, ground+13, 2.5, "#f08a1d"); });
+  tile(1, 71, (x, i) => oval(x, ground + 40 + (i*37 % Math.max(20, H-ground-48)), 5+(i%4), 3, "#a86f3d", 0));
+}
+/* ART-START: soft 3D-style characters, lit from the upper left */
+const LAND = .24;
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
+const SKIN = ["#ffd9ae","#dc9a68","#a8663f"], HAIR = ["#5b4650","#221a20","#0d090c"];
+const WHITE = ["#ffffff","#f4f1f6","#c3bdd1"], BLACK = ["#5a5362","#28232e","#100e14"];
+const PINK = ["#ffd9de","#ffaab8","#d9748a"], RED = ["#ff8a72","#e63e3a","#9f1f2c"];
+const BLUE = ["#6f9cf0","#2c57b8","#172f6e"], GOLD = ["#fff3a8","#ffc928","#c8860c"];
+function shade(x, y, rx, ry, c){
+  const r = Math.max(rx, ry), gr = ctx.createRadialGradient(x - rx*.4, y - ry*.45, r*.05, x - rx*.1, y - ry*.1, r*1.25);
+  gr.addColorStop(0, c[0]); gr.addColorStop(.45, c[1]); gr.addColorStop(1, c[2]);
+  return gr;
+}
+function ball(x, y, rx, ry, c, rot = 0, line = 1.2){
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU);
+  ctx.fillStyle = shade(x, y, rx, ry, c); ctx.fill();
+  if (line) { ctx.lineWidth = line; ctx.strokeStyle = "rgba(45,22,28,.55)"; ctx.stroke(); }
+}
+/* rounded tube: shadow edge, base colour, then a highlight */
+function tube(pts, c, w){
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const [col, width, ox, oy] of [["rgba(45,22,28,.55)", w+2, 0, 0], [c[2], w, 0, 0], [c[1], w*.75, -w*.07, -w*.1], [c[0], w*.22, -w*.18, -w*.22]]) {
+    ctx.beginPath(); ctx.moveTo(pts[0][0]+ox, pts[0][1]+oy);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0]+ox, pts[i][1]+oy);
+    ctx.strokeStyle = col; ctx.lineWidth = width; ctx.stroke();
+  }
+}
+function curve(x1, y1, cx, cy, x2, y2, w = 1.8, col = INK){
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2);
+  ctx.lineCap = "round"; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke();
+}
+function eye(x, y, rx, ry, lx, ly){
+  ball(x, y, rx, ry, ["#ffffff","#ffffff","#d5dcea"]);
+  ball(x+lx, y+ly, rx*.68, ry*.72, ["#8a5530","#4a2615","#1c0d08"], 0, 0);
+  circle(x+lx, y+ly, rx*.34, "#120806");
+  circle(x+lx-rx*.24, y+ly-ry*.3, rx*.26, "#fff"); circle(x+lx+rx*.25, y+ly+ry*.28, rx*.12, "#fff");
+}
+function softShadow(x, y, rx, a){
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, .16);
+  const gr = ctx.createRadialGradient(0, 0, rx*.2, 0, 0, rx);
+  gr.addColorStop(0, `rgba(25,55,15,${a})`); gr.addColorStop(1, "rgba(25,55,15,0)");
+  circle(0, 0, rx, gr); ctx.restore();
+}
+
+/* ----- cow (faces left). Geometry stays inside the same hitboxes as before. ----- */
+function cowHead(mood, blink, ear, look){
+  const droop = mood === "brace" ? .3 : 0;
+  tube([[-9,-16],[-13,-23],[-10,-27]], ["#fffbe0","#f2d994","#b8924c"], 5);
+  tube([[9,-16],[13,-23],[10,-27]], ["#fffbe0","#f2d994","#b8924c"], 5);
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(side*17, -11); ctx.rotate(side*(-.3 + ear + droop)); ctx.translate(side*8, 0);
+    ball(0, 0, 11, 6.5, BLACK); ball(side*1, .5, 6.5, 3.5, PINK, 0, 0);
+    ctx.restore();
+  }
+  ball(0, -2, 21, 21, WHITE);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, -2, 20.4, 20.4, 0, 0, TAU); ctx.clip();
+  ball(13, -13, 12, 13, BLACK, .5, 0);
+  ctx.restore();
+  ball(-1, -21, 6, 3.6, WHITE, -.2, 0); ball(4, -22, 4, 3, WHITE, .4, 0);
+  for (const side of [-1, 1]) {
+    const ex = side*8.5;
+    if (mood === "happy") curve(ex-5, -6, ex, -13, ex+5, -6, 2.6, side > 0 ? "#fff" : INK);
+    else if (mood === "shock") { ball(ex, -8, 7, 8, WHITE); circle(ex, -8, 2.2, INK); }
+    else if (blink) curve(ex-5, -8, ex, -4, ex+5, -8, 2.2, side > 0 ? "#fff" : INK);
+    else eye(ex, -8, 6.2, 7, look[0], look[1]);
+    if (mood === "brace") curve(ex - side*5, -19, ex, -19, ex + side*5, -16, 2, side > 0 ? "#fff" : INK);
+  }
+  ball(0, 10, 17.5, 11.5, PINK);
+  ball(-6.5, 6.5, 2.4, 3.2, ["#c8606f","#9e3f52","#7a2a3c"], .25, 0); ball(6.5, 6.5, 2.4, 3.2, ["#c8606f","#9e3f52","#7a2a3c"], -.25, 0);
+  circle(-8, 3, 2, "rgba(255,255,255,.65)");
+  if (mood === "shock") { ball(0, 16, 6, 5.5, ["#b8414f","#8c2535","#5c1220"]); ball(0, 19, 3.6, 2, PINK, 0, 0); }
+  else if (mood === "happy") {
+    shape("#8c2535", () => { ctx.moveTo(-7, 12); ctx.quadraticCurveTo(0, 24, 7, 12); ctx.closePath(); }, 1.4);
+    ball(0, 16.5, 3.8, 2.2, PINK, 0, 0);
+  }
+  else if (mood === "brace") ball(0, 15.5, 2.8, 2.4, ["#b8414f","#8c2535","#5c1220"]);
+  else curve(-5, 14, 0, 18.5, 5, 14);
+}
+function drawCow(c){
+  const x = PX + c.rel, cr = c.cr;
+  const mood = c.hit ? "shock" : c.passed ? "happy" : cr > .55 ? "brace" : "calm";
+  const breathe = Math.sin(clock*3.5 + c.phase) * 1.2 * (1 - cr*.6);
+  softShadow(x, ground+2, 64*c.s, .38);
+  ctx.save(); ctx.translate(x, ground); ctx.scale(c.s, c.s);
+  if (c.hit) ctx.rotate(Math.sin(clock*40) * .04);
+  const sw = Math.sin(clock*(mood === "happy" ? 14 : 4) + c.phase) * 8;
+  tube([[40,-38+cr*3],[53,-36+cr*2],[56+sw*.4,-19+sw*.25]], WHITE, 4.5);
+  ball(56+sw*.45, -15+sw*.3, 5, 6.5, BLACK);
+  ball(31, -12, 14, 12, WHITE);                       // far hind leg
+  /* body: settles and widens when crouching */
+  const by = -33 + cr*2.4 + breathe, rx = 38 + cr*1.5, ry = 25 - cr*.8;
+  ball(6, by, rx, ry, WHITE);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(6, by, rx-.6, ry-.6, 0, 0, TAU); ctx.clip();
+  ball(0, by-20, 16, 13, BLACK, .15, 0); ball(31, by+2, 13, 16, BLACK, -.35, 0); ball(-17, by+19, 12, 9, BLACK, .4, 0); ball(14, by+8, 5, 4, BLACK, 0, 0);
+  const gl = ctx.createRadialGradient(-8, by-16, 1, -8, by-16, 28);
+  gl.addColorStop(0, "rgba(255,255,255,.45)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+  circle(-8, by-16, 28, gl);
+  ctx.restore();
+  /* folded legs and hooves */
+  for (const [lx, fx] of [[-13 - cr*4, -27 - cr*5], [25 + cr*3, 12 + cr*2]]) {
+    ball(lx, -8, 16, 8.5, WHITE); ball(fx, -5.5, 6.5, 5.5, ["#9b7a6c","#654638","#352119"]);
+  }
+  /* collar and bell */
+  const hy = -31 + cr*4 + breathe*1.3;
+  curve(-27, hy+10, -17, hy+22, -17, hy+2, 5, "#c92f36");
+  const swing = Math.sin(clock*5 + c.phase) * 1.5;
+  ball(-18 + swing, Math.min(-8, hy+22), 6, 6.5, GOLD); circle(-18 + swing, Math.min(-5, hy+25), 1.6, INK);
+  ctx.save(); ctx.translate(-36, hy);
+  ctx.rotate(mood === "happy" ? Math.sin(clock*9)*.08 : cr*-.07);
+  const look = mood === "brace" ? [-1.4, -2.2] : [clamp((PX - x)/120, -1.8, 1.8), .4];
+  cowHead(mood, (clock + c.phase) % 3.2 < .13, Math.sin(clock*3 + c.phase)*.1, look);
+  ctx.restore();
+  if (mood === "brace") shape("#9fdcff", () => { ctx.moveTo(-60, -58); ctx.quadraticCurveTo(-52, -47, -58, -45); ctx.quadraticCurveTo(-67, -45, -60, -58); }, 1);
+  ctx.restore();
+}
+
+/* ----- child (faces right) ----- */
+function knee(hip, foot, a, b, dir){
+  const dx = foot[0]-hip[0], dy = foot[1]-hip[1];
+  const d = clamp(Math.hypot(dx, dy), Math.abs(a-b)+.1, a+b-.01);
+  const base = Math.atan2(dy, dx), off = Math.acos(clamp((a*a + d*d - b*b) / (2*a*d), -1, 1));
+  const t = base - off*dir;
+  return [hip[0] + Math.cos(t)*a, hip[1] + Math.sin(t)*a];
+}
+/* feet, hand positions and body offsets for the current moment of the motion */
+function kidPose(){
+  const p = g.run, dead = state === "dying" || state === "over";
+  const runFoot = q => [Math.cos(q)*15, -3 - Math.max(0, -Math.sin(q))*15];
+  const runHand = (q, front) => { const s = -Math.cos(q); return [(front ? 3 : -1) + s*15, -36 - Math.max(0, s)*10 - Math.abs(s)*2]; };
+  const pose = { f1:runFoot(p), f2:runFoot(p+Math.PI), h1:runHand(p, true), h2:runHand(p+Math.PI, false), drop:-Math.abs(Math.sin(p))*2.6, lean:.11 };
+  if (g.land > 0) {                                    // landing: knees bend, arms swing forward, then spring up
+    const k = Math.sin(Math.PI * (1 - g.land / LAND));
+    pose.f1 = mix(pose.f1, [11,-3], k); pose.f2 = mix(pose.f2, [-11,-3], k);
+    pose.h1 = mix(pose.h1, [21,-35], k); pose.h2 = mix(pose.h2, [-18,-37], k);
+    pose.drop = lerp(pose.drop, 8.5, k); pose.lean = lerp(pose.lean, .24, k);
+  }
+  const t = dead ? 1 : g.ab;
+  if (t > .001) {                                      // airborne: push off, split leap, reach for the ground
+    const u = dead ? 0 : clamp(g.vy / diff.v, -1, 1), k = Math.abs(u);
+    const apex = { f1:[18,-17], f2:[-18,-15], h1:[19,-45], h2:[-20,-55], lean:.17 };
+    const end = u > 0 ? { f1:[10,-17], f2:[-12,-4], h1:[22,-50], h2:[-19,-65], lean:.05 }
+                      : { f1:[15,-5], f2:[-3,-10], h1:[23,-51], h2:[-21,-58], lean:-.05 };
+    for (const key of ["f1","f2","h1","h2"]) pose[key] = mix(pose[key], mix(apex[key], end[key], k), t);
+    pose.lean = lerp(pose.lean, lerp(apex.lean, end.lean, k), t); pose.drop *= 1 - t;
+    if (dead) { pose.h1 = [20 + Math.sin(clock*22)*4, -62]; pose.h2 = [-20, -56 + Math.cos(clock*22)*5]; }
+  }
+  return pose;
+}
+function kid(pose, face){
+  const hipY = -27 + pose.drop;
+  const leg = (foot, hx, far) => {
+    const hip = [hx, hipY], k = knee(hip, foot, 13.5, 13.5, 1);
+    const c = far ? ["#e6ac7c","#bd7c50","#8a4f30"] : SKIN;
+    tube([hip, k, foot], c, 7.5);
+    tube([hip, mix(hip, k, .72)], far ? ["#4a6fc4","#223f8c","#111f4e"] : BLUE, 10.5);
+    ball(foot[0]+3.5, foot[1]+1.2, 8.5, 3.4, far ? ["#f0b53a","#d28f12","#8d5a06"] : GOLD);
+    curve(foot[0]+1, foot[1]-.5, foot[0]+4, foot[1]-3.5, foot[0]+8, foot[1], 1.8, "#d8343a");
+  };
+  const arm = (hand, sx, far) => {
+    const sh = [sx, -47], el = knee(sh, hand, 11, 11, hand[1] < -56 ? 1 : -1);
+    tube([sh, el, hand], far ? ["#e6ac7c","#bd7c50","#8a4f30"] : SKIN, 6);
+    tube([sh, mix(sh, el, .55)], far ? ["#d65a52","#ab2b30","#6d1520"] : RED, 8.5);
+    ball(hand[0], hand[1], 4.2, 4.2, far ? ["#e6ac7c","#bd7c50","#8a4f30"] : SKIN);
+  };
+  /* far-side limbs */
+  ctx.save(); ctx.translate(0, pose.drop); arm([pose.h2[0], pose.h2[1] - pose.drop], -4, true); ctx.restore();
+  leg(pose.f2, -3, true);
+  leg(pose.f1, 4, false);
+  /* torso and head lean together about the hips */
+  ctx.save(); ctx.translate(0, hipY); ctx.rotate(pose.lean); ctx.translate(0, 27);
+  ball(0, -29, 11, 7, BLUE);
+  shape(shade(0, -41, 13, 14, RED), () => { ctx.moveTo(-9,-52); ctx.quadraticCurveTo(0,-56, 9,-52); ctx.quadraticCurveTo(14,-41, 12.5,-29); ctx.quadraticCurveTo(0,-25, -12.5,-29); ctx.quadraticCurveTo(-14,-41, -9,-52); }, 1.2);
+  for (let i = 0; i < 8; i++) { const a = i*TAU/8; curve(4+Math.cos(a)*4, -40+Math.sin(a)*4, 4+Math.cos(a)*5, -40+Math.sin(a)*5, 4+Math.cos(a)*6.4, -40+Math.sin(a)*6.4, 1.4, "#ffd93d"); }
+  ball(4, -40, 3.2, 3.2, GOLD, 0, 0);
+  /* big round head */
+  const bounce = Math.sin(g.run*2) * .8;
+  ball(0, -72, 21.5, 21, HAIR);
+  ball(3, -68, 19, 18.5, SKIN);
+  shape(shade(1, -84, 22, 14, HAIR), () => {
+    ctx.moveTo(-19,-66); ctx.bezierCurveTo(-27,-98, 22,-102, 23,-76);
+    ctx.quadraticCurveTo(15,-74, 14,-82); ctx.quadraticCurveTo(8,-73, 3,-81); ctx.quadraticCurveTo(-5,-73, -9,-75);
+    ctx.quadraticCurveTo(-9,-62, -15,-59); ctx.closePath();
+  }, 1.2);
+  tube([[0,-91],[3,-97+bounce],[10,-96+bounce*1.5]], HAIR, 4);
+  curve(-9,-86, -1,-92, 8,-89, 2.2, "rgba(255,255,255,.28)");
+  ball(-10, -66, 4.6, 5.4, SKIN); curve(-11,-68, -8,-66, -10,-63, 1.2, "#8a4f30");
+  if (face === "dazed") {
+    for (const ex of [6, 16]) { curve(ex-2.5,-73, ex,-70.5, ex+2.5,-68, 2); curve(ex+2.5,-73, ex,-70.5, ex-2.5,-68, 2); }
+  } else if ((clock % 3.6) < .12) {
+    curve(3,-70, 6,-67, 9,-70, 2); curve(13,-70, 16,-67, 19,-70, 2);
+  } else { eye(6, -70, 4.3, 5.4, .9, face === "wow" ? -.8 : .2); eye(16.5, -70, 3.8, 5.2, .8, face === "wow" ? -.8 : .2); }
+  curve(2,-78.5, 6,-80.5, 10,-78.5, 1.6); curve(14,-78.5, 17,-80, 20,-77.5, 1.6);
+  ball(21, -64.5, 2.4, 2, SKIN, 0, 0);
+  circle(3, -61.5, 3.6, "rgba(240,80,90,.32)"); circle(18.5, -61, 2.6, "rgba(240,80,90,.32)");
+  if (face === "wow") ball(12.5, -57, 3.6, 4.4, ["#b8414f","#8c2535","#5c1220"]);
+  else if (face === "dazed") curve(8,-56, 12,-60, 16,-56, 2);
+  else { shape("#8c2535", () => { ctx.moveTo(7,-60); ctx.quadraticCurveTo(12,-50, 17,-60); ctx.closePath(); }, 1.2); curve(9,-59, 12,-58.5, 15,-59, 1.8, "#fff"); }
+  arm(pose.h1, 1, false);
+  ctx.restore();
+}
+function drawKid(){
+  const dead = state === "dying" || state === "over";
+  const x = PX + g.dx, y = ground - g.y;
+  softShadow(x, ground+2, Math.max(14, 30 - g.y*.08), .42);
+  ctx.save(); ctx.translate(x, y);
+  if (dead) { ctx.translate(0, -36); ctx.rotate(g.rot); ctx.translate(0, 36); if (!g.air || g.y === 0) ctx.translate(0, -6); }
+  const sq = clamp(g.squash, -.2, .2); ctx.scale(1 + sq*.5, 1 - sq*.8);
+  kid(kidPose(), dead ? "dazed" : g.air ? "wow" : "happy");
+  ctx.restore();
+  if (dead) for (let i = 0; i < 4; i++) { const a = clock*5 + i*TAU/4; star(x - 30 + Math.cos(a)*24, y - 55 + Math.sin(a)*9, 7, "#ffd93d"); }
+}
+/* ART-END */
+function star(x, y, r, c){
+  shape(c, () => { for (let i = 0; i < 10; i++) { const a = i*Math.PI/5 - Math.PI/2, q = i % 2 ? r*.45 : r; ctx.lineTo(x + Math.cos(a)*q, y + Math.sin(a)*q); } ctx.closePath(); }, 1.2);
+}
+function label(t, x, y, size, color){
+  ctx.font = `400 ${size}px "Lilita One","Arial Rounded MT Bold",sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(t, x, y); ctx.fillStyle = color; ctx.fillText(t, x, y);
+}
+/* "JUMP!" helper for the first cows of a run (Easy: 3, Normal: 1) */
+function cue(){
+  const n = save.diff === "easy" ? 3 : save.diff === "normal" ? 1 : 0;
+  if (state !== "playing" || g.air || g.spawned > n) return;
+  const c = g.cows.find(c => !c.passed);
+  if (!c) return;
+  const reach = (c.rel - 50*c.s - 11) / g.speed;      // seconds until contact
+  const airtime = 2*diff.v/diff.g;
+  const crossing = (90*c.s + 22) / g.speed;
+  const ideal = (airtime - crossing) / 2;             // lead time that centres the jump on the cow
+  if (reach < ideal + .12 && reach > ideal - .08) label("JUMP!", PX + 8, ground - 125, 34, "#ffc928");
+}
+function render(){
+  ctx.setTransform(dpr*scale, 0, 0, dpr*scale, 0, 0);
+  ctx.save();
+  if (g.shake > 0) ctx.translate(rand(-1,1)*g.shake*18, rand(-1,1)*g.shake*18);
+  background();
+  if (state === "menu") {
+    /* attract scene around the menu */
+    drawCow({rel:W - PX - clamp(W * .12, 65, 150), s:1, phase:1, hit:false, cr:0});
+  } else for (const c of g.cows) drawCow(c);
+  drawKid();
+  for (const p of g.particles) { ctx.globalAlpha = clamp(p.life / p.max * 1.6, 0, 1); p.star ? star(p.x, p.y, p.r*1.4, p.c) : circle(p.x, p.y, p.r, p.c); }
+  ctx.globalAlpha = 1;
+  for (const t of g.texts) { ctx.globalAlpha = clamp(t.life*2.5, 0, 1); label(t.t, clamp(t.x, 60, W-60), t.y, t.size, t.c); }
+  ctx.globalAlpha = 1;
+  if (g.banner > 0 && state === "playing") label("Level " + g.level + "! Faster!", W/2, Math.max(110, ground - 220), 34, "#fff");
+  cue();
+  ctx.restore();
+}
+
+/* ---------- loop: fixed 120 Hz physics, one draw per frame ---------- */
+const STEP = 1/120;
+let last = performance.now(), acc = 0;
+function frame(now){
+  acc += clamp((now - last) / 1000, 0, .1); last = now;
+  while (acc >= STEP) { update(STEP); acc -= STEP; }
+  render();
+  requestAnimationFrame(frame);
+}
+refreshUI(); resize(); show("menu");
+requestAnimationFrame(frame);
+
+/* read-only view of the run, used for testing */
+window.jumpingCow = { version:"2.1", get snapshot(){ return { state, score:g.score, level:g.level, speed:g.speed, y:g.y, air:g.air, diff:save.diff, music:audio.playing, cows:g.cows.map(c => ({rel:c.rel, s:c.s, passed:c.passed})) }; } };
+})();
+</script>
